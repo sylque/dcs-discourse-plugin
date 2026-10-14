@@ -1,3 +1,9 @@
+/* Remove highlight effect from Docuss buttons */
+.dcs-highlighted {
+  background: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
 /*******************************************************************************
 	Adapt Discourse to Docuss layouts
 *******************************************************************************/
@@ -34,15 +40,37 @@ html.dcs2[dcs-layout='2'] #dcs-right {
 }
 
 html.dcs2[dcs-layout='3'] #dcs-right {
-  padding-left: 23px;
-}
-html.dcs2[dcs-layout='3'].dcs-wide #dcs-right {
-  padding-left: 50%;
+  transition: right 0.2s ease, padding-left 0.2s ease;
 }
 
+html.dcs2 #reply-control {
+  max-width: none;
+  width: 100%;
+  margin-right: 0;
+  padding-right: 12px;
+}
+html.dcs2[dcs-layout='3'] #dcs-right {
+  padding-left: calc(50% + 8px);
+}
 /*******************************************************************************
 	Container
 *******************************************************************************/
+
+/* CRITICAL: Hide #dcs-container on non-Docuss pages (it still gets created in DOM but shouldn't be visible) */
+/* Using multiple selectors and properties to ensure it's completely invisible */
+html:not(.dcs2) #dcs-container,
+html:not(.dcs2) #dcs-ghost,
+html.dcs2:not([dcs-layout]) #dcs-container,
+html.dcs2:not([dcs-layout]) #dcs-ghost {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
+  visibility: hidden !important;
+  position: absolute !important;
+  z-index: -9999 !important;
+  pointer-events: none !important;
+}
 
 /* For layout 0 and 2 */
 html.dcs2 #dcs-container {
@@ -63,10 +91,42 @@ html.dcs2[dcs-layout='1'] #dcs-container {
 
 /* For layout 3 */
 html.dcs2[dcs-layout='3'] #dcs-container {
-  right: calc(100% - 23px);
-}
-html.dcs2[dcs-layout='3'].dcs-wide #dcs-container {
   right: 50%;
+}
+
+/* Remove the hidden sidebar gap and add a small inset on Docuss pages */
+html.dcs2 #main-outlet-wrapper {
+  display: block !important;
+}
+
+html.dcs2 #main-outlet {
+  padding-left: 5px;
+  box-sizing: border-box;
+}
+
+html.dcs2[dcs-layout='3'] #main-outlet {
+  padding-left: 18px;
+}
+
+html.dcs2 #reply-control {
+  max-width: none;
+  width: 100%;
+  margin-right: 0;
+  padding-right: 12px;
+}
+
+html.dcs2[dcs-layout='3'] #reply-control {
+  padding-left: 18px;
+}
+
+/* Ensure Discourse content spans available width when Docuss is active */
+html.dcs2 #main-outlet-wrapper.wrap,
+html.dcs2 #main-outlet .container.list-container.--topic-list,
+html.dcs2 #main-outlet #main-container.container {
+  max-width: none;
+  width: 100%;
+  margin-left: 0;
+  margin-right: 0;
 }
 
 /*******************************************************************************
@@ -96,10 +156,59 @@ html.dcs2 #dcs-ios-wrapper > iframe {
 html.dcs2 #dcs-left {
   flex: 1 0 0px;
   overflow: hidden;
+  position: relative; /* For positioning the spinner overlay */
 }
 
-html.dcs2[dcs-layout='3']:not(.dcs-wide) #dcs-left {
-  display: none;
+/* Loading spinner overlay for iframe connection */
+#dcs-loading-spinner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(255, 255, 255, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+#dcs-loading-spinner.visible {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* Use Discourse's native spinner styling */
+#dcs-loading-spinner .spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid rgba(0, 0, 0, 0.1);
+  border-top-color: var(--tertiary, #00a955);
+  border-radius: 50%;
+  animation: dcs-spin 0.8s linear infinite;
+}
+
+@keyframes dcs-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1034px) {
+  html.dcs2[dcs-layout='3'] #dcs-right {
+    padding-left: 30px;
+  }
+
+  html.dcs2[dcs-layout='3'] #dcs-container {
+    right: calc(100% - 23px);
+  }
+
+  html.dcs2[dcs-layout='3'] #dcs-left {
+    display: none;
+  }
 }
 
 /*******************************************************************************
@@ -108,7 +217,7 @@ html.dcs2[dcs-layout='3']:not(.dcs-wide) #dcs-left {
 
 html.dcs2 #dcs-splitbar {
   flex: 0 0 23px;
-  background-color: rgb(0, 111, 81);
+  background-color: #00a955;
   flex-direction: column;
   cursor: pointer;
   display: none;
@@ -165,70 +274,125 @@ html.dcs2 #dcs-ghost .dcs-ghost-splitbar {
   left: 0;
   bottom: 0;
   width: 23px;
-  background-color: rgb(0, 111, 81);
+  background-color: #00a955;
 }
 
 /*******************************************************************************
-	Hide Docuss Tags
+	Hide Docuss Tags (ALWAYS on Docuss pages - shown only in debug mode with Alt+A)
 *******************************************************************************/
 
-/* Hide dcs tags in tag filter dropdown */
-html.dcs2:not(.dcs-debug) li[data-name^='dcs-'] {
+/* Hide all dcs tags everywhere by default on Docuss pages */
+html.dcs2 li[data-name^='dcs-'],
+html.dcs2 .mini-tag-chooser > div[data-name^='dcs-'] > span,
+html.dcs2 .mini-tag-chooser .selected-tag[data-value^='dcs-'],
+html.dcs2 a.discourse-tag[data-tag-name^='dcs-'] {
   display: none;
 }
 
-/* Hide dcs tags in tag chooser */
-html.dcs2:not(.dcs-debug) .mini-tag-chooser > div[data-name^='dcs-'] > span,
-html.dcs2:not(.dcs-debug) .mini-tag-chooser .selected-tag[data-value^='dcs-'] {
+/* Show all dcs tags when in debug mode */
+html.dcs2.dcs-debug li[data-name^='dcs-'],
+html.dcs2.dcs-debug .mini-tag-chooser > div[data-name^='dcs-'] > span,
+html.dcs2.dcs-debug .mini-tag-chooser .selected-tag[data-value^='dcs-'],
+html.dcs2.dcs-debug a.discourse-tag[data-tag-name^='dcs-'] {
+  display: inline-block;
+}
+
+/* Hide all regular tags everywhere by default on Docuss pages */
+html.dcs2 .topic-tags,
+html.dcs2 .tags-container,
+html.dcs2 .tag-box {
   display: none;
 }
 
-/* Hide dcs tags everywhere else */
-/* NOTICE THAT IT DOESN'T WORK WELL IN THE TAGS PAGE */
-html.dcs2:not(.dcs-debug) a.discourse-tag[data-tag-name^='dcs-'] {
+/* Show all regular tags when in debug mode */
+html.dcs2.dcs-debug .topic-tags,
+html.dcs2.dcs-debug .tags-container,
+html.dcs2.dcs-debug .tag-box {
+  display: block;
+}
+
+/* Hide tags input in composer by default on Docuss pages */
+html.dcs2 div.tags-input {
   display: none;
+}
+
+/* Show tags input when in debug mode */
+html.dcs2.dcs-debug div.tags-input {
+  display: block;
 }
 
 /*******************************************************************************
-	Hide categories (setting option)
-
-	Unfortunately, removing the category column entirely is not possible, because 
-	of this: https://meta.discourse.org/t/disabling-categories/12350/6?u=jack2
+	Hide categories (ALWAYS - shown only in debug mode with Alt+A)
 *******************************************************************************/
 
-/* Hide the category column title
-Don't use visibility:hidden here, or it will  hide borders also. In admin mode,
-where there are categories (Staff, Lounge), this would create a hole in 
-the table's header */
-html.dcs2:not(.dcs-debug).dcs-disable-cats th.category {
-  /* The following line is better than opacity:0, because it reduces the column
-	width. Beware: the !important is important for the tag topic list */
-  font-size: 0pt !important;
-  pointer-events: none;
-  cursor: default;
+/* Hide category badges everywhere by default ON DOCUSS PAGES ONLY */
+html.dcs2 a.badge-category__wrapper,
+html.dcs2 a.badge-category_wrapper,
+html.dcs2 a.badge-category,
+html.dcs2 .badge-category__wrapper,
+html.dcs2 .badge-category__name,
+html.dcs2 .badge-category {
+  display: none;
 }
 
-html.dcs2:not(.dcs-debug).dcs-disable-cats a.badge-category,
-html.dcs2:not(.dcs-debug).dcs-disable-cats ul.category-links,
-html.dcs2:not(.dcs-debug).dcs-disable-cats ul.category-links + hr,
-html.dcs2:not(.dcs-debug).dcs-disable-cats div.category-input,
-html.dcs2:not(.dcs-debug).dcs-disable-cats body:not(.admin-interface) div.category-chooser,
-html.dcs2:not(.dcs-debug).dcs-disable-cats ul#category-filter li:last-of-type,
-html.dcs2:not(.dcs-debug).dcs-disable-cats
+/* Show category badges when in debug mode ON DOCUSS PAGES */
+html.dcs2.dcs-debug a.badge-category__wrapper,
+html.dcs2.dcs-debug a.badge-category_wrapper,
+html.dcs2.dcs-debug a.badge-category,
+html.dcs2.dcs-debug .badge-category__wrapper,
+html.dcs2.dcs-debug .badge-category__name,
+html.dcs2.dcs-debug .badge-category {
+  display: inline-block;
+}
+
+/* Hide category column in topic list ON DOCUSS PAGES */
+html.dcs2 th.category,
+html.dcs2 td.category {
+  display: none;
+}
+
+/* Show category column when in debug mode ON DOCUSS PAGES */
+html.dcs2.dcs-debug th.category,
+html.dcs2.dcs-debug td.category {
+  display: table-cell;
+}
+
+/* Legacy rules for dcs-disable-cats class for backwards compatibility */
+html.dcs2.dcs-disable-cats a.badge-category,
+html.dcs2.dcs-disable-cats .badge-category__wrapper,
+html.dcs2.dcs-disable-cats .badge-category,
+html.dcs2.dcs-disable-cats .badge-category__name,
+html.dcs2.dcs-disable-cats ul.category-links,
+html.dcs2.dcs-disable-cats ul.category-links + hr,
+html.dcs2.dcs-disable-cats div.category-input,
+html.dcs2.dcs-disable-cats body:not(.admin-interface) div.category-chooser,
+html.dcs2.dcs-disable-cats ul#category-filter li:last-of-type,
+html.dcs2.dcs-disable-cats
   .navigation-container
   .category-breadcrumb
   > li:first-child,
-html.dcs2:not(.dcs-debug).dcs-disable-cats
+html.dcs2.dcs-disable-cats
   .navigation-container
   li[title='all topics grouped by category'] {
   display: none !important;
+}
+
+/* Hide category cells in topic list */
+html.dcs2.dcs-disable-cats td.category {
+  display: none;
+}
+
+/* Hide category badge wrapper and badges in list views */
+html.dcs2.dcs-disable-cats a.badge-category_wrapper,
+html.dcs2.dcs-disable-cats a.badge-category__wrapper {
+  display: none;
 }
 
 /* Hide category links in topic list footer. This will cause ugly bugs. For 
 example, "There are no more unread topics. Browse all categories or view latest 
 topics" will be turned into
 */
-html.dcs2:not(.dcs-debug).dcs-disable-cats
+html.dcs2.dcs-disable-cats
   footer.topic-list-bottom
   a[href='/categories'] {
   display: none;
@@ -238,7 +402,7 @@ html.dcs2:not(.dcs-debug).dcs-disable-cats
 required, cause the fact that we disabled categories and tags had removed
 input fields and now the text preview is too much toward the top
 */
-html.dcs2:not(.dcs-debug).dcs-disable-cats .d-editor-preview-wrapper {
+html.dcs2.dcs-disable-cats .d-editor-preview-wrapper {
   margin-top: 0px !important;
 }
 
@@ -445,4 +609,24 @@ html.dcs3 #dcs-right {
   flex: 1 0 0;
   overflow-y: auto; /* Allow for a vertical scrollbar */
   display: none;
+}
+
+/*******************************************************************************
+	Hide new Discourse sidebar on all Docuss pages
+*******************************************************************************/
+
+/* Hide the new Discourse 3.6+ sidebar that appears at the bottom (on all Docuss pages) */
+html.dcs2.dcs-map .sidebar-wrapper {
+  display: none !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  flex: 0 !important;
+}
+
+html.dcs2.dcs-map .sidebar-toggle-button {
+  display: none !important;
+}
+
+html.dcs2.dcs-map footer.topic-list-bottom .sidebar-footer-toggle {
+  display: none !important;
 }
